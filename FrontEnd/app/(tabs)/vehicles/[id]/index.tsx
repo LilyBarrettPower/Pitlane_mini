@@ -836,7 +836,10 @@ export default function VehicleDetailPage() {
             setEditingSetup(null);
             setShowSetupModal(false);
           }}
-          onSaved={fetchSetups}
+          onSaved={(warning) => {
+            fetchSetups();
+            if (warning) setErrorMessage(warning);
+          }}
         />
         <Modal
           visible={showEditVehicleModal}

@@ -13,6 +13,8 @@ import {
     customValuesToMap,
 } from "../constants/setupFields";
 import SetupCustomFields from "./SetupCustomFields";
+import { PendingFiles } from "./Attachments";
+import { PickedFile, uploadSetupAttachments } from "../constants/attachments";
 import { Button } from "./ui/kit";
 
 export type SetUp = {
@@ -39,7 +41,8 @@ type Props = {
     setup?: SetUp | null;
     existingSetups: SetUp[];
     onClose: () => void;
-    onSaved: () => void;
+    // warning: the setup saved but its files didn't upload
+    onSaved: (warning?: string) => void;
 };
 
 export default function SetupModal({
@@ -75,6 +78,9 @@ export default function SetupModal({
     const [customFields, setCustomFields] = useState<SetupField[]>([]);
     const [customValues, setCustomValues] = useState<CustomValueMap>({});
 
+    // Photos / PDFs picked here, uploaded once the setup is saved
+    const [pendingFiles, setPendingFiles] = useState<PickedFile[]>([]);
+
     const [isSaving, setIsSaving] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
 
@@ -103,6 +109,7 @@ export default function SetupModal({
             setSplitter(setup.splitter || "");
             setNotes(setup.notes || "");
             setCustomValues(customValuesToMap(setup.customValues));
+            setPendingFiles([]);
         } else {
             clearForm();
         }
@@ -146,6 +153,7 @@ export default function SetupModal({
         setSplitter("");
         setNotes("");
         setCustomValues({});
+        setPendingFiles([]);
         setErrorMessage("");
     }
 
@@ -215,11 +223,15 @@ export default function SetupModal({
             notes,
             // Includes values for removed fields too, so they're never lost
             customValues: customValuesFromMap(customValues),
+            // A new version starts with the same files as the one it's based on
+            ...(setup && saveAsNewVersion ? { copyAttachmentsFrom: setup._id } : {}),
         };
 
         try {
             setIsSaving(true);
             setErrorMessage("");
+
+            let savedSetupId: string;
 
             if (setup && !saveAsNewVersion) {
                 await apiFetch(`/setups/${setup._id}`, {
@@ -227,16 +239,30 @@ export default function SetupModal({
                     headers: { Authorization: `Bearer ${token}` },
                     body: JSON.stringify(payload),
                 });
+                savedSetupId = setup._id;
             } else {
-                await apiFetch("/setups", {
+                const data = await apiFetch("/setups", {
                     method: "POST",
                     headers: { Authorization: `Bearer ${token}` },
                     body: JSON.stringify(payload),
                 });
+                savedSetupId = data.setup._id;
+            }
+
+            // The setup is saved now - if the files fail, say so but don't
+            // keep the form open (saving again would create a duplicate)
+            let warning: string | undefined;
+            if (pendingFiles.length) {
+                try {
+                    await uploadSetupAttachments(savedSetupId, pendingFiles, token);
+                } catch (uploadError) {
+                    const reason = uploadError instanceof Error ? uploadError.message : "upload failed";
+                    warning = `Setup ${finalVersion} was saved, but the files didn't upload (${reason}). Add them from the setup page.`;
+                }
             }
 
             clearForm();
-            onSaved();
+            onSaved(warning);
             onClose();
         } catch (error) {
             setErrorMessage(error instanceof Error ? error.message : "Failed to save setup");
@@ -320,6 +346,15 @@ export default function SetupModal({
 
                     <Text style={globalStyles.label}>Notes</Text>
                     <TextInput style={globalStyles.input} value={notes} onChangeText={setNotes} />
+
+                    <Text style={globalStyles.sectionTitle}>Attachments</Text>
+                    {isEditing ? (
+                        <Text style={globalStyles.subText}>
+                            Files already on this setup are on the setup page.
+                            {" "}Files added here are added to whichever version you save.
+                        </Text>
+                    ) : null}
+                    <PendingFiles files={pendingFiles} onChange={setPendingFiles} disabled={isSaving} />
 
                     <View style={styles.modalActions}>
                         <Button

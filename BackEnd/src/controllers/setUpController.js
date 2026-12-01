@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const SetUp = require("../models/SetUp");
 const Vehicle = require("../models/Vehicle");
+const { copySetupAttachments } = require("./attachmentController");
 
 // The setup fields a create / update is allowed to set
 const EDITABLE_FIELDS = [
@@ -72,12 +73,32 @@ exports.createSetUp = async(req, res) => {
             return res.status(404).json({ message: "Vehicle not found" });
         }
 
+        // "Save as new version": the version this one is based on. Checked
+        // before creating anything - it must be this team's, for the same car.
+        let copyFrom = null;
+        if (req.body.copyAttachmentsFrom) {
+            copyFrom = await SetUp.findOne({
+                _id: req.body.copyAttachmentsFrom,
+                organisationId,
+                vehicleId,
+            }).catch(() => null);
+
+            if (!copyFrom) {
+                return res.status(404).json({ message: "Original setup not found" });
+            }
+        }
+
         const setup = await SetUp.create({
             ...setUpDataFromBody(req.body),
             organisationId,
             vehicleId,
             notes: req.body.notes || "",
         });
+
+        // The new version starts with the same files (they can be removed from it)
+        if (copyFrom) {
+            await copySetupAttachments(organisationId, copyFrom._id, setup._id);
+        }
 
         res.status(201).json({setup});
     } catch (err) {

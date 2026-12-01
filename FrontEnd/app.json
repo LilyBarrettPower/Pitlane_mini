@@ -40,7 +40,14 @@
         }
       ],
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pitlane Mini needs your photos to attach them to setups.",
+          "cameraPermission": "Pitlane Mini needs the camera to take photos for setups."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

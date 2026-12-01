@@ -8,6 +8,7 @@ import { useCan } from "../../../../../constants/permissions";
 import { globalStyles } from "../../../../../constants/styles";
 import { colors } from "../../../../../constants/theme";
 import SetupModal from "../../../../../components/SetupModal";
+import { SetupAttachmentsPanel } from "../../../../../components/Attachments";
 import {
     SetupCustomValue,
     SetupField,
@@ -95,6 +96,8 @@ export default function SetupDetailPage() {
 
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [showSetupModal, setShowSetupModal] = useState(false);
+    // Bumped after saving the form so the Attachments card reloads
+    const [attachmentsKey, setAttachmentsKey] = useState(0);
     const [allSetups, setAllSetups] = useState<SetUp[]>([]);
     const [setUpEvents, setSetUpEvents] = useState<SetUpEventSummary[]>([]);
 
@@ -335,6 +338,16 @@ export default function SetupDetailPage() {
         </Panel>
     );
 
+    const attachmentsPanel = (
+        <SetupAttachmentsPanel
+            key={attachmentsKey}
+            setupId={setup._id}
+            token={token}
+            canAdd={canSetups}
+            canDelete={canManage}
+        />
+    );
+
     const eventsPanel = (
         <Panel title="Events Used At" icon="flag-outline">
             {setUpEvents.length === 0 ? (
@@ -411,6 +424,7 @@ export default function SetupDetailPage() {
                     <View style={styles.colSide}>
                         {otherPanel}
                         {notesPanel}
+                        {attachmentsPanel}
                     </View>
                 </View>
             ) : (
@@ -419,6 +433,7 @@ export default function SetupDetailPage() {
                     {cornersPanel}
                     {otherPanel}
                     {notesPanel}
+                    {attachmentsPanel}
                     {eventsPanel}
                 </>
             )}
@@ -459,9 +474,11 @@ export default function SetupDetailPage() {
                     // Fields may have been added / renamed / removed in the modal
                     fetchVehicleFields();
                 }}
-                onSaved={() => {
+                onSaved={(warning) => {
                     fetchSetup();
                     fetchAllSetupsForVehicle();
+                    setAttachmentsKey((key) => key + 1);
+                    if (warning) setErrorMessage(warning);
                 }}
             />
         </Screen>

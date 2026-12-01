@@ -9,9 +9,17 @@ export function setUnauthorizedHandler(handler: ((message: string) => void) | nu
     onUnauthorized = handler;
 }
 
+// Full URL for a backend path, e.g. a signed attachment link
+export function apiUrl(path: string) {
+    return `${API_BASE_URL}${path}`;
+}
+
 export async function apiFetch(path: string, options: RequestInit = {}) {
+    // File uploads (FormData) set their own Content-Type with the boundary
+    const isUpload = typeof FormData !== "undefined" && options.body instanceof FormData;
+
     const headers: Record<string, string> = {
-        "Content-Type": "application/json",
+        ...(isUpload ? {} : { "Content-Type": "application/json" }),
         ...((options.headers as Record<string, string>) || {}),
     };
 
