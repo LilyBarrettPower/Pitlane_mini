@@ -8,6 +8,7 @@ import { useCan } from "../../../../constants/permissions";
 import { globalStyles } from "../../../../constants/styles";
 import { colors } from "../../../../constants/theme";
 import SetupModal from "../../../../components/SetupModal";
+import { LinkedChecklistsPanel } from "../../../../components/checklists/ChecklistList";
 import {
   Avatar,
   Button,
@@ -702,6 +703,15 @@ export default function VehicleDetailPage() {
     </Panel>
   );
 
+  const checklistsPanel = (
+    <LinkedChecklistsPanel
+      token={token}
+      filter={{ vehicleId: String(id) }}
+      hideLinks={["vehicle"]}
+      emptyText="No checklists for this car yet, e.g. scrutineering or servicing."
+    />
+  );
+
   return (
     <Screen>
       <PageHeader
@@ -735,6 +745,7 @@ export default function VehicleDetailPage() {
           <View style={styles.colMain}>
             {detailsPanel}
             {eventsPanel}
+            {checklistsPanel}
           </View>
           <View style={styles.colSide}>
             {driversPanel}
@@ -748,6 +759,7 @@ export default function VehicleDetailPage() {
           {eventsPanel}
           {driversPanel}
           {setupsPanel}
+          {checklistsPanel}
           {ownershipPanel}
         </>
       )}

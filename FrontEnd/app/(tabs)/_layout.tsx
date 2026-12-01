@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../../constants/theme";
 
@@ -11,6 +12,8 @@ const TAB_BAR_CONTENT_HEIGHT = 66;
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const bottomPadding = Math.max(insets.bottom, 8);
+  // Seven tabs - squeeze the spacing on phones so the labels fit
+  const isNarrow = useWindowDimensions().width < 520;
 
   return (
     <Tabs
@@ -28,7 +31,7 @@ export default function TabsLayout() {
         // No vertical padding here - it squeezes the labels and clips them
         tabBarItemStyle: {
           borderRadius: 12,
-          marginHorizontal: 4,
+          marginHorizontal: isNarrow ? 1 : 4,
         },
 
         // Soft blue pill behind the active tab
@@ -38,8 +41,9 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: colors.textMuted,
 
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: isNarrow ? 10 : 11,
           fontWeight: "700",
+          letterSpacing: isNarrow ? -0.2 : 0,
         },
       }}
     >
@@ -47,6 +51,8 @@ export default function TabsLayout() {
         name="dashboard"
         options={{
           title: "Dashboard",
+          // Shorter on phones so seven tabs fit
+          tabBarLabel: isNarrow ? "Home" : "Dashboard",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="speedometer" size={size} color={color} />
           ),
@@ -79,6 +85,17 @@ export default function TabsLayout() {
           title: "Events",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="calendar" size={size} color={color} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="checklists/index"
+        options={{
+          title: "Checklists",
+          tabBarLabel: isNarrow ? "Checks" : "Checklists",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="checkbox" size={size} color={color} />
           ),
         }}
       />
@@ -147,6 +164,16 @@ export default function TabsLayout() {
 
       <Tabs.Screen
         name="tyres/sets/[vehicleId]/[setName]"
+        options={{ href: null }}
+      />
+
+      <Tabs.Screen
+        name="checklists/[instanceId]"
+        options={{ href: null }}
+      />
+
+      <Tabs.Screen
+        name="checklists/templates/[templateId]"
         options={{ href: null }}
       />
 

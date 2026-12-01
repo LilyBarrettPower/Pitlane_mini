@@ -7,6 +7,7 @@ import { useAuth } from "../../../../../../context/AuthContext";
 import { useCan } from "../../../../../../constants/permissions";
 import { globalStyles } from "../../../../../../constants/styles";
 import { colors } from "../../../../../../constants/theme";
+import { LinkedChecklistsPanel } from "../../../../../../components/checklists/ChecklistList";
 import {
     Badge,
     Button,
@@ -1057,7 +1058,15 @@ export default function EventVehicleDetailPage() {
                     )}
                         </Panel>
                     </View>
-                    <View style={isWide ? styles.colSide : styles.stack}>{setupsPanel}</View>
+                    <View style={isWide ? styles.colSide : styles.stack}>
+                        {setupsPanel}
+                        <LinkedChecklistsPanel
+                            token={token}
+                            filter={{ eventId: String(eventId), vehicleId: getVehicleId() || undefined }}
+                            hideLinks={["event", "vehicle"]}
+                            emptyText="No checklists for this car at this event yet, e.g. scrutineering."
+                        />
+                    </View>
                 </View>
 
                 <Modal

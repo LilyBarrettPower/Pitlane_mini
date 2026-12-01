@@ -16,6 +16,7 @@ import { apiFetch } from "../../../../assets/api";
 import { useAuth } from "../../../../context/AuthContext";
 import { useCan } from "../../../../constants/permissions";
 import { globalStyles } from "../../../../constants/styles";
+import { LinkedChecklistsPanel } from "../../../../components/checklists/ChecklistList";
 import TrackPicker from "../../../../components/TrackPicker";
 import { colors } from "../../../../constants/theme";
 import {
@@ -475,6 +476,15 @@ export default function EventDetailPage() {
         </Panel>
     );
 
+    const checklistsPanel = (
+        <LinkedChecklistsPanel
+            token={token}
+            filter={{ eventId: String(id) }}
+            hideLinks={["event"]}
+            emptyText="No checklists for this event yet, e.g. pre-event setup."
+        />
+    );
+
     return (
         <Screen>
             <PageHeader
@@ -509,12 +519,16 @@ export default function EventDetailPage() {
             {isWide ? (
                 <View style={styles.columns}>
                     <View style={styles.colMain}>{carsPanel}</View>
-                    <View style={styles.colSide}>{infoPanel}</View>
+                    <View style={styles.colSide}>
+                        {infoPanel}
+                        {checklistsPanel}
+                    </View>
                 </View>
             ) : (
                 <>
                     {infoPanel}
                     {carsPanel}
+                    {checklistsPanel}
                 </>
             )}
 

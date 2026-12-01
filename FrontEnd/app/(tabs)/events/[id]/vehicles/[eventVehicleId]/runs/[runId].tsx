@@ -8,6 +8,7 @@ import { useAuth } from "../../../../../../../context/AuthContext";
 import { useCan } from "../../../../../../../constants/permissions";
 import { globalStyles } from "../../../../../../../constants/styles";
 import { colors } from "../../../../../../../constants/theme";
+import { LinkedChecklistsPanel } from "../../../../../../../components/checklists/ChecklistList";
 import {
     Badge,
     Button,
@@ -1717,6 +1718,18 @@ export default function RunDetailPage() {
                         <Text style={styles.runNotesEmpty}>No notes for this run.</Text>
                     )}
                 </Panel>
+
+                <LinkedChecklistsPanel
+                    token={token}
+                    filter={{ runId: String(runId) }}
+                    preset={{
+                        eventId: String(eventId),
+                        vehicleId: eventVehicle ? getVehicleId(eventVehicle) : null,
+                        runId: String(runId),
+                    }}
+                    hideLinks={["event", "vehicle", "run"]}
+                    emptyText="No checklists for this run yet, e.g. a run book."
+                />
                 </View>
             </View>
 

@@ -47,8 +47,6 @@ const setUpRoutes = require("./routes/setUpRoutes");
 console.log("Uploading runsetup routes");
 const runSetUpRoutes = require("./routes/runSetUpRoutes");
 
-console.log("Uploading checklist base template routes");
-const checklistBaseTemplateRoutes = require("./routes/checklistBaseTemplateRoutes");
 
 console.log("Uploading checklist template routes");
 const checklistTemplateRoutes = require("./routes/checklistTemplateRoutes");
@@ -87,7 +85,6 @@ app.use("/tyre-runs", tyreRunRoutes);
 app.use("/runs", runRoutes);
 app.use("/setups", setUpRoutes);
 app.use("/run-setups", runSetUpRoutes);
-app.use("/checklist-base-templates", checklistBaseTemplateRoutes);
 app.use("/checklist-templates", checklistTemplateRoutes);
 app.use("/checklist-instance", checklistInstanceRoutes);
 app.use("/lap-times", lapTimeRoutes);

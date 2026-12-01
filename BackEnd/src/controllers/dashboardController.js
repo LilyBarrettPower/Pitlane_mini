@@ -7,6 +7,8 @@ const Tyre = require("../models/Tyre");
 const TyreNote = require("../models/TyreNote");
 const Vehicle = require("../models/Vehicle");
 const Driver = require("../models/Driver");
+const ChecklistInstance = require("../models/ChecklistInstance");
+const { populateInstance, summarise } = require("./checklistInstanceController");
 require("../models/Track"); // registers the model for populate("trackId")
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -242,6 +244,24 @@ async function getStats(organisationId, now) {
     return { vehicles, drivers, tyres, eventsThisSeason };
 }
 
+// Unfinished checklists linked to the current / next event
+async function getOpenChecklists(organisationId, currentEvent) {
+    if (!currentEvent) return [];
+
+    const instances = await populateInstance(
+        ChecklistInstance.find({
+            organisationId,
+            isActive: true,
+            eventId: currentEvent.eventId,
+            status: { $ne: "completed" },
+        })
+            .sort({ createdAt: 1 })
+            .limit(10)
+    );
+
+    return instances.map(summarise);
+}
+
 // GET - everything the dashboard shows, in one request
 exports.getDashboard = async (req, res) => {
     try {
@@ -264,8 +284,11 @@ exports.getDashboard = async (req, res) => {
             getStats(organisationId, now),
         ]);
 
+        const openChecklists = await getOpenChecklists(organisationId, currentEvent);
+
         res.json({
             currentEvent,
+            openChecklists,
             onTrack,
             flaggedTyres,
             highestMileageTyres,

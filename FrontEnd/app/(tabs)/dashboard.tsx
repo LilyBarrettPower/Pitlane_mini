@@ -18,6 +18,8 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
 import { apiFetch } from "../../assets/api";
 import { globalStyles } from "../../constants/styles";
+import { ChecklistSummary } from "../../constants/checklists";
+import { ChecklistRow } from "../../components/checklists/ChecklistList";
 import { colors } from "../../constants/theme";
 
 // ---------- Types (shape of GET /dashboard) ----------
@@ -72,6 +74,8 @@ type MileageTyre = {
 
 type DashboardData = {
   currentEvent: CurrentEvent | null;
+  // Unfinished checklists linked to the current / next event
+  openChecklists?: ChecklistSummary[];
   onTrack: OnTrackRun[];
   flaggedTyres: FlaggedTyre[];
   highestMileageTyres: MileageTyre[];
@@ -514,6 +518,27 @@ export default function DashboardPage() {
     </Panel>
   ) : null;
 
+  const openChecklists = data?.openChecklists || [];
+  const checklistWatch =
+    data?.currentEvent && openChecklists.length ? (
+      <Panel
+        title="Checklists to finish"
+        icon="checkbox-outline"
+        actionLabel="All checklists"
+        onAction={() => router.push("/checklists" as any)}
+      >
+        <Text style={styles.subHeading}>{data.currentEvent.name.toUpperCase()}</Text>
+        {openChecklists.map((checklist, index) => (
+          <ChecklistRow
+            key={checklist._id}
+            checklist={checklist}
+            hideLinks={["event"]}
+            last={index === openChecklists.length - 1}
+          />
+        ))}
+      </Panel>
+    ) : null;
+
   return (
     <SafeAreaView style={globalStyles.container}>
       <ScrollView
@@ -541,7 +566,10 @@ export default function DashboardPage() {
 
             <View style={isWide ? styles.columns : styles.stack}>
               <View style={isWide ? styles.colWide : undefined}>{recentRuns}</View>
-              <View style={isWide ? styles.colNarrow : undefined}>{tyreWatch}</View>
+              <View style={[isWide ? styles.colNarrow : undefined, styles.sideStack]}>
+                {checklistWatch}
+                {tyreWatch}
+              </View>
             </View>
           </>
         ) : null}
@@ -562,6 +590,10 @@ const styles = StyleSheet.create({
   contentNarrow: {
     padding: 16,
     gap: 16,
+  },
+
+  sideStack: {
+    gap: 20,
   },
 
   loader: {
