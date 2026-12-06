@@ -136,8 +136,13 @@ export default function ChecklistsPage() {
             {view === "templates" && canManage && library.length > 0 ? (
                 <Button label="Add from library" icon="library-outline" variant="secondary" onPress={() => setShowLibrary(true)} />
             ) : null}
-            {view === "templates" && canManage ? (
-                <Button label="New template" icon="add" onPress={() => openTemplate("new")} />
+            {canManage ? (
+                <Button
+                    label="New template"
+                    icon={view === "templates" ? "add" : "document-text-outline"}
+                    variant={view === "templates" ? "primary" : "secondary"}
+                    onPress={() => openTemplate("new")}
+                />
             ) : null}
             {view !== "templates" && canStart ? (
                 <Button label="Start checklist" icon="add" onPress={() => startChecklist(null)} />
