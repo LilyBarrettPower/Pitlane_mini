@@ -7,7 +7,9 @@ const TyreRun = require("../models/TyreRun");
 const Vehicle = require("../models/Vehicle");
 const {
     updateTyreMileageForRun,
+    applyRunToTyres,
 } = require("./tyreRunController");
+const pickFields = require("../utils/pickFields");
 
 // Adds (or with a negative number, removes) km on the ODO of the vehicle a
 // run belongs to. Treats a missing ODO as 0.
@@ -304,10 +306,19 @@ exports.updateRun = async (req, res) => {
             return res.status(404).json({ message: "Run Not Found" });
         }
 
-        // distanceKm is managed by "car in" and isActive by archive/unarchive,
-        // both of which keep the vehicle's ODO in step - don't let a plain
-        // update change them.
-        const { distanceKm, isActive, ...updates } = req.body;
+        // Only details people edit. distanceKm and inTime are set by "car in",
+        // isActive by archive/unarchive (both keep the ODO and tyre mileage in
+        // step), and lap/fuel totals are calculated.
+        const updates = pickFields(req.body, [
+            "name",
+            "weather",
+            "trackTemp",
+            "trackCondition",
+            "outTime",
+            "fuelStart",
+            "fuelEnd",
+            "notes",
+        ]);
         if (updates.notes !== undefined) {
             updates.notes = String(updates.notes || "").slice(0, 2000);
         }
@@ -345,6 +356,7 @@ exports.archiveRun = async (req, res) => {
             run.isActive = false;
             await run.save();
             await adjustVehicleOdo(run.eventVehicleId, organisationId, -(run.distanceKm ?? 0));
+            await applyRunToTyres(run._id, organisationId, -1);
         }
 
         res.json({ message: "Run Archived", run });
@@ -372,6 +384,7 @@ exports.unarchiveRun = async (req, res) => {
             run.isActive = true;
             await run.save();
             await adjustVehicleOdo(run.eventVehicleId, organisationId, run.distanceKm ?? 0);
+            await applyRunToTyres(run._id, organisationId, 1);
         }
 
         res.json({ message: "Run Unarchived", run });

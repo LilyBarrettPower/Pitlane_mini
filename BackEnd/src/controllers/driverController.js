@@ -1,4 +1,5 @@
 const Driver = require("../models/Driver");
+const pickFields = require("../utils/pickFields");
 
 //POST to create a driver 
 
@@ -71,8 +72,8 @@ exports.updateDriver = async (req, res) => {
             _id: id,
             organisationId: req.user.organisationId,
         },
-            req.body,
-            { new: true },
+            pickFields(req.body, ["name", "experience", "email", "phoneNumber", "notes"]),
+            { new: true, runValidators: true },
         );
         if (!driver) {
             return res.status(400).json({ message: "Driver not found" });

@@ -1,4 +1,7 @@
 const Event = require("../models/Event");
+const mongoose = require("mongoose");
+const Track = require("../models/Track");
+const pickFields = require("../utils/pickFields");
 
 // POST - create an event 
 
@@ -83,10 +86,22 @@ exports.updateEvent = async (req, res) => {
         const { id } = req.params;
         const organisationId = req.user.organisationId;
 
+        const updates = pickFields(req.body, ["name", "type", "startDate", "endDate", "trackId", "status", "notes"]);
+
+        // Changing the track: it must be one of the team's tracks
+        if (updates.trackId !== undefined) {
+            const track =
+                mongoose.Types.ObjectId.isValid(updates.trackId) &&
+                (await Track.exists({ _id: updates.trackId, organisationId, isActive: true }));
+            if (!track) {
+                return res.status(404).json({ message: "Track not found" });
+            }
+        }
+
         const event = await Event.findOneAndUpdate(
             { _id: id, organisationId, isActive: true },
-            req.body,
-            { new: true }
+            updates,
+            { new: true, runValidators: true }
         );
 
         if (!event) {

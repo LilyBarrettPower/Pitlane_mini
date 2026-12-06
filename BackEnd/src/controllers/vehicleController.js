@@ -1,4 +1,5 @@
 const Vehicle = require("../models/Vehicle");
+const pickFields = require("../utils/pickFields");
 
 //POST Vehicle (create a vehicle)
 
@@ -77,15 +78,19 @@ exports.updateVehicle = async (req, res) => {
             return res.status(404).json({message: "Vehicle not found"});
         }
 
-        // Custom setup fields are managed through their own endpoints below,
-        // and these shouldn't be changed through a vehicle edit
-        const {
-            setupFields,
-            organisationId: _organisationId,
-            isActive: _isActive,
-            ownerHistory: _ownerHistory,
-            ...updateData
-        } = req.body;
+        // Only details people edit. Custom setup fields have their own
+        // endpoints below, and owner history is kept automatically.
+        const updateData = pickFields(req.body, [
+            "name",
+            "racingNumber",
+            "make",
+            "model",
+            "year",
+            "owner",
+            "odo",
+            "chassisNumber",
+            "notes",
+        ]);
 
         if (
             req.body.owner &&

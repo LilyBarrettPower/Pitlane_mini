@@ -1,5 +1,6 @@
 const LapTime = require("../models/LapTimes");
 const Run = require("../models/Run");
+const pickFields = require("../utils/pickFields");
 
 async function recalculateRun(runId, organisationId) {
     const laps = await LapTime.find({
@@ -175,8 +176,17 @@ exports.updateLapTime = async (req, res) => {
 
         const lapTime = await LapTime.findOneAndUpdate(
             {_id: id, organisationId, isActive: true},
-            req.body,
-            {new: true}
+            // Not runId - a lap can't be moved to another run
+            pickFields(req.body, [
+                "lapNumber",
+                "lapTimeS",
+                "fuelRemaining",
+                "trackStatus",
+                "isInLap",
+                "isOutLap",
+                "notes",
+            ]),
+            {new: true, runValidators: true}
         );
 
         if (!lapTime) {

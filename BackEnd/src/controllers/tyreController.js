@@ -1,5 +1,7 @@
 const Tyre = require("../models/Tyre");
 const Vehicle = require("../models/Vehicle");
+const mongoose = require("mongoose");
+const pickFields = require("../utils/pickFields");
 
 // POST - create a tyre
 
@@ -103,10 +105,33 @@ exports.updateTyre = async (req, res) => {
         const { id } = req.params;
         const organisationId = req.user.organisationId;
 
+        const updates = pickFields(req.body, [
+            "vehicleId",
+            "brand",
+            "spec",
+            "currentSet",
+            "size",
+            "position",
+            "fiaSerial",
+            "condition",
+            "heatCycles",
+            "kmTotal",
+        ]);
+
+        // Moving a tyre to another car: the car must be one of the team's
+        if (updates.vehicleId !== undefined) {
+            const vehicle =
+                mongoose.Types.ObjectId.isValid(updates.vehicleId) &&
+                (await Vehicle.exists({ _id: updates.vehicleId, organisationId, isActive: true }));
+            if (!vehicle) {
+                return res.status(404).json({ message: "Vehicle not found" });
+            }
+        }
+
         const tyre = await Tyre.findOneAndUpdate(
             { _id: id, organisationId, isActive: true },
-            req.body,
-            { new: true }
+            updates,
+            { new: true, runValidators: true }
         );
 
         if (!tyre) {

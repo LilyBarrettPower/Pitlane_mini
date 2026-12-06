@@ -1,4 +1,5 @@
 const Issue = require("../models/Issue");
+const pickFields = require("../utils/pickFields");
 
 // POST - create an issue
 
@@ -85,9 +86,9 @@ exports.updateIssue = async (req, res) => {
         const organisationId = req.user.organisationId;
 
         const issue = await Issue.findOneAndUpdate(
-            { _id: id, organisationId},
-            req.body,
-            { new: true }
+            { _id: id, organisationId, isActive: true },
+            pickFields(req.body, ["area", "symptoms", "severity", "cause", "fix", "status", "reportedAt", "notes"]),
+            { new: true, runValidators: true }
         );
 
         if (!issue) {

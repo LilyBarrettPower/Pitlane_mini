@@ -5,6 +5,7 @@ const EventVehicle = require("../models/EventVehicle");
 const Event = require("../models/Event");
 const TyrePressureCheck = require("../models/TyrePressureCheck");
 const Track = require("../models/Track"); // registers the model for populate("trackId")
+const pickFields = require("../utils/pickFields");
 
 
 async function updateTyreMileageForRun(
@@ -82,6 +83,44 @@ async function updateTyreMileageForRun(
 }
 
 exports.updateTyreMileageForRun = updateTyreMileageForRun;
+
+// Takes a tyre run's km and heat cycles off its tyres (direction -1), or
+// puts them back (direction 1) - used when a run or tyre run is archived /
+// unarchived. Totals never go below 0. Archived tyres are included so their
+// history stays right if they're brought back.
+async function applyTyreRunToTyres(tyreRun, organisationId, direction) {
+    for (const corner of ["LF", "RF", "LR", "RR"]) {
+        const tyreId = tyreRun.tyres?.[corner];
+        if (!tyreId) continue;
+
+        const km = Math.round((tyreRun.distanceKm?.[corner] ?? 0) * 1000) / 1000;
+        const heatCycles = tyreRun.heatCycleIncrement?.[corner] ?? 1;
+        if (!km && !heatCycles) continue;
+
+        await Tyre.updateOne({ _id: tyreId, organisationId }, [
+            {
+                $set: {
+                    kmTotal: {
+                        $max: [0, { $round: [{ $add: [{ $ifNull: ["$kmTotal", 0] }, direction * km] }, 3] }],
+                    },
+                    heatCycles: {
+                        $max: [0, { $add: [{ $ifNull: ["$heatCycles", 0] }, direction * heatCycles] }],
+                    },
+                },
+            },
+        ]);
+    }
+}
+
+// Same, for every active tyre run on a run
+async function applyRunToTyres(runId, organisationId, direction) {
+    const tyreRuns = await TyreRun.find({ organisationId, runId, isActive: true });
+    for (const tyreRun of tyreRuns) {
+        await applyTyreRunToTyres(tyreRun, organisationId, direction);
+    }
+}
+
+exports.applyRunToTyres = applyRunToTyres;
 
 // POST - create a tyre run
 
@@ -259,17 +298,20 @@ exports.getTyreRunById = async (req, res) => {
     }
 }
 
-// Update tyre Run
+// Update tyre run - readings and notes only. The tyres and distances drive
+// tyre mileage, so they can't be changed here.
 
 exports.updateTyreRun = async (req, res) => {
     try {
         const { id } = req.params;
         const organisationId = req.user.organisationId;
 
+        const updates = pickFields(req.body, ["coldPsi", "hotPsi", "coldTempC", "hotTempC", "notes"]);
+
         const tyreRun = await TyreRun.findOneAndUpdate(
             { _id: id, organisationId, isActive: true },
-            req.body,
-            { new: true }
+            updates,
+            { new: true, runValidators: true }
         );
 
         if (!tyreRun) {
@@ -282,22 +324,32 @@ exports.updateTyreRun = async (req, res) => {
     }
 };
 
+// True when the tyre run's run is active, i.e. its km currently count on the tyres
+async function runIsActive(runId, organisationId) {
+    return Boolean(await Run.exists({ _id: runId, organisationId, isActive: true }));
+}
 
-// Archive / delete tyre run 
+// Archive / delete tyre run - takes its km and heat cycles off the tyres
 
 exports.archiveTyreRun = async (req, res) => {
     try {
         const { id } = req.params;
         const organisationId = req.user.organisationId;
 
-        const tyreRun = await TyreRun.findOneAndUpdate(
-            { _id: id, organisationId },
-            { isActive: false },
-            { new: true }
-        );
+        const tyreRun = await TyreRun.findOne({ _id: id, organisationId });
         if (!tyreRun) {
             return res.status(404).json({ message: "Tyre Run Not Found" });
         }
+
+        if (tyreRun.isActive) {
+            tyreRun.isActive = false;
+            await tyreRun.save();
+            // If the run itself is archived its mileage is already off the tyres
+            if (await runIsActive(tyreRun.runId, organisationId)) {
+                await applyTyreRunToTyres(tyreRun, organisationId, -1);
+            }
+        }
+
         res.json({ message: "Tyre Run Archived", tyreRun });
     } catch (err) {
         console.error("Archive tyre run error", err);
@@ -306,21 +358,26 @@ exports.archiveTyreRun = async (req, res) => {
 };
 
 
-// Unarchive a tyre run
+// Unarchive a tyre run - puts its km and heat cycles back on the tyres
 
 exports.unarchiveTyreRun = async (req, res) => {
     try {
         const { id } = req.params;
         const organisationId = req.user.organisationId;
 
-        const tyreRun = await TyreRun.findOneAndUpdate(
-            { _id: id, organisationId },
-            { isActive: true },
-            { new: true }
-        );
+        const tyreRun = await TyreRun.findOne({ _id: id, organisationId });
         if (!tyreRun) {
-            return res.status(404).json({ message: "Tyre  Run Not Found" });
+            return res.status(404).json({ message: "Tyre Run Not Found" });
         }
+
+        if (!tyreRun.isActive) {
+            tyreRun.isActive = true;
+            await tyreRun.save();
+            if (await runIsActive(tyreRun.runId, organisationId)) {
+                await applyTyreRunToTyres(tyreRun, organisationId, 1);
+            }
+        }
+
         res.json({ message: "Tyre Run Unarchived", tyreRun });
     } catch (err) {
         console.error("Unarchive tyre run error", err);
